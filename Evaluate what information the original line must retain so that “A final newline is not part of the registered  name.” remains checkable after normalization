@@ -1,0 +1,81 @@
+#include <stdio.h>
+#include <string.h>
+
+#define BUF_SZ 32
+
+/* Reads up to BUF_SZ-1 chars, strips trailing '\n', returns 1 on success, 0 on EOF/empty */
+int read_name_raw(char raw[BUF_SZ], int *had_newline) {
+    if (!fgets(raw, BUF_SZ, stdin)) return 0;
+    size_t len = strlen(raw);
+    *had_newline = 0;
+    if (len > 0 && raw[len - 1] == '\n') {
+        raw[len - 1] = '\0';
+        *had_newline = 1;
+        len--;
+    }
+    return (len > 0);
+}
+
+/* Normalizes raw into norm (<= 31 chars) without modifying raw */
+void normalize_name(const char raw[BUF_SZ], char norm[BUF_SZ]) {
+    int i = 0, o = 0;
+    while (raw[i] == ' ' || raw[i] == '\t') i++; /* skip leading spaces */
+
+    int in_space = 0;
+    while (raw[i] != '\0' && o < BUF_SZ - 1) {
+        if (raw[i] == ' ' || raw[i] == '\t') {
+            in_space = 1;
+        } else {
+            if (in_space && o < BUF_SZ - 1) {
+                norm[o++] = ' ';
+            }
+            in_space = 0;
+            norm[o++] = raw[i];
+        }
+        i++;
+    }
+    /* trim trailing space if added before '\0' */
+    while (o > 0 && norm[o - 1] == ' ') o--;
+    norm[o] = '\0';
+}
+
+/* Builds a bounded result line within BUF_SZ without splitting a word */
+void format_result_line(const char norm[BUF_SZ], const char *grade, char out[BUF_SZ]) {
+    char tag[BUF_SZ];
+    int n = snprintf(tag, BUF_SZ, "%s:%s", norm, grade);
+    if (n < BUF_SZ) {
+        snprintf(out, BUF_SZ, "%s", tag);
+    } else {
+        /* trim back to last space or keep prefix safely within 31 chars */
+        int cut = BUF_SZ - 1;
+        while (cut > 0 && norm[cut] != ' ') cut--;
+        if (cut > 0) {
+            snprintf(out, BUF_SZ, "%.*s:%s", cut, norm, grade);
+        } else {
+            snprintf(out, BUF_SZ, "%.*s", BUF_SZ - 1, norm);
+        }
+    }
+}
+
+int main(void) {
+    char raw1[BUF_SZ], raw2[BUF_SZ];
+    char norm1[BUF_SZ], norm2[BUF_SZ], line[BUF_SZ];
+    int nl1 = 0, nl2 = 0;
+
+    if (!read_name_raw(raw1, &nl1) || !read_name_raw(raw2, &nl2)) {
+        printf("Invalid/empty input\n");
+        return 1;
+    }
+
+    normalize_name(raw1, norm1);
+    normalize_name(raw2, norm2);
+
+    printf("Exact raw match: %s\n", (strcmp(raw1, raw2) == 0) ? "YES" : "NO");
+    printf("Newline stripped in raw1: %s (has \\n in norm1: %s)\n",
+           nl1 ? "YES" : "NO", strchr(norm1, '\n') ? "YES" : "NO");
+
+    format_result_line(norm1, "A", line);
+    printf("Result line: %s\n", line);
+    (void)nl2;
+    return 0;
+}
