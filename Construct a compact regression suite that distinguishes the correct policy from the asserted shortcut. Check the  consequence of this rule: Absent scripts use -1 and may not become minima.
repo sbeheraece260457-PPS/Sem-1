@@ -1,0 +1,48 @@
+#include <stdio.h>
+
+typedef struct {
+    int has_valid;
+    int min_val, min_idx, min_roll, min_cnt;
+    int max_val, max_idx, max_roll, max_cnt;
+} ExtremeReport;
+
+ExtremeReport find_extremes(const int marks[], const int rolls[], int n) {
+    ExtremeReport r = {0, 101, -1, -1, 0, -1, -1, -1, 0};
+    for (int i = 0; i < n; i++) {
+        int m = marks[i];
+        if (m == -1) continue;              /* absent: never min or max */
+        if (m < 0 || m > 100) continue;     /* out-of-range invalid */
+
+        if (!r.has_valid) {
+            r.has_valid = 1;
+            r.min_val = r.max_val = m;
+            r.min_idx = r.max_idx = i;
+            r.min_roll = r.max_roll = rolls[i];
+            r.min_cnt = r.max_cnt = 1;
+        } else {
+            if (m < r.min_val) {
+                r.min_val = m; r.min_idx = i; r.min_roll = rolls[i]; r.min_cnt = 1;
+            } else if (m == r.min_val) {
+                r.min_cnt++;
+            }
+            if (m > r.max_val) {
+                r.max_val = m; r.max_idx = i; r.max_roll = rolls[i]; r.max_cnt = 1;
+            } else if (m == r.max_val) {
+                r.max_cnt++;
+            }
+        }
+    }
+    return r;
+}
+
+int main(void) {
+    int marks[] = {-1, 85, 49, 102, 49};
+    int rolls[] = {451, 452, 453, 454, 455};
+    ExtremeReport res = find_extremes(marks, rolls, 5);
+    if (res.has_valid) {
+        printf("Min: %d (idx=%d, roll=%d, ties=%d) | Max: %d (idx=%d, roll=%d, ties=%d)\n",
+               res.min_val, res.min_idx, res.min_roll, res.min_cnt,
+               res.max_val, res.max_idx, res.max_roll, res.max_cnt);
+    }
+    return 0;
+}
