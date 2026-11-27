@@ -1,0 +1,53 @@
+#include <stdio.h>
+
+#define MAX_SCRIPTS 40
+
+int is_valid_present(int m) {
+    return (m >= 0 && m <= 100);
+}
+
+int top3_ranks(const int marks[], const int rolls[], const int sec[],
+               int n, int top_idx[3]) {
+    if (n > MAX_SCRIPTS) n = MAX_SCRIPTS;
+    int elig[MAX_SCRIPTS], m_cnt = 0;
+
+    for (int i = 0; i < n; i++) {
+        if (is_valid_present(marks[i])) {
+            elig[m_cnt++] = i;
+        }
+    }
+
+    /* Selection sort on eligible indices: higher mark first, smaller index on tie */
+    int limit = (m_cnt < 3) ? m_cnt : 3;
+    for (int pos = 0; pos < limit; pos++) {
+        int best = pos;
+        for (int j = pos + 1; j < m_cnt; j++) {
+            int a = elig[best], b = elig[j];
+            if (marks[b] > marks[a] || (marks[b] == marks[a] && b < a)) {
+                best = j;
+            }
+        }
+        int tmp = elig[pos];
+        elig[pos] = elig[best];
+        elig[best] = tmp;
+        top_idx[pos] = elig[pos];
+    }
+    (void)rolls;
+    (void)sec;
+    return limit;
+}
+
+int main(void) {
+    int marks[MAX_SCRIPTS] = {78, 92, 92, -1, 85};
+    int rolls[MAX_SCRIPTS] = {451, 452, 453, 454, 455};
+    int sec[MAX_SCRIPTS]   = {1, 1, 2, 2, 1};
+    int top[3];
+
+    int k = top3_ranks(marks, rolls, sec, 5, top);
+    for (int r = 0; r < k; r++) {
+        int idx = top[r];
+        printf("Rank %d: Roll=%d Sec=%d Mark=%d (orig_idx=%d)\n",
+               r + 1, rolls[idx], sec[idx], marks[idx], idx);
+    }
+    return 0;
+}
